@@ -1,14 +1,19 @@
-// lib/db.js — uses @libsql/client (no build tools needed on Windows)
+// lib/db.js — uses Turso in production and a local SQLite file in development.
 import { createClient } from '@libsql/client';
 import path from 'path';
 
-const DB_PATH = 'file:' + path.join(process.cwd(), 'finsight.db');
+const localDatabaseUrl = 'file:' + path.join(process.cwd(), 'finsight.db');
+const databaseUrl = process.env.TURSO_DATABASE_URL || localDatabaseUrl;
+const authToken = process.env.TURSO_AUTH_TOKEN;
 
 let _client = null;
 
 function getDB() {
   if (_client) return _client;
-  _client = createClient({ url: DB_PATH });
+  _client = createClient({
+    url: databaseUrl,
+    ...(authToken ? { authToken } : {}),
+  });
   return _client;
 }
 
@@ -41,7 +46,7 @@ async function initDB() {
       created_at TEXT DEFAULT (datetime('now'))
     );
   `);
-  console.log('✅ Database ready at', DB_PATH);
+  console.log('✅ Database ready at', databaseUrl);
 }
 
 // Call once when server starts
